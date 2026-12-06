@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from supervaizer.contracts import V2ActionDefinition
+from supervaizer.contracts import ActionDefinition
 
 ARTIFACT_TYPE = "greeting_card"
 ARTIFACT_TYPES = [{"type": ARTIFACT_TYPE, "label": "Greeting card"}]
 # Read-only, so any viewer of the job may open the card.
-ARTIFACT_ACTION = V2ActionDefinition(id="artifact.get", mutating=False)
+ARTIFACT_ACTION = ActionDefinition(id="artifact.get", mutating=False)
 
 
 def greeting_card(case_id: str, message: str) -> dict[str, Any]:

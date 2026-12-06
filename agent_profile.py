@@ -1,9 +1,9 @@
 """How Studio presents the Hello World agent: roster introduction and detail page text."""
 
-from supervaizer import V2AgentFullDescription, V2AgentIntroduction
+from supervaizer import AgentFullDescription, AgentIntroduction
 
 # Studio renders the roster entry and the chat opening from this block.
-INTRODUCTION = V2AgentIntroduction(
+INTRODUCTION = AgentIntroduction(
     tagline="Says hello, one case per greeting",
     summary=(
         "Creates a hello case for each greeting, with a greeting card, an optional "
@@ -17,7 +17,7 @@ INTRODUCTION = V2AgentIntroduction(
 )
 
 # Studio shows this on the agent detail page and sanitizes it first.
-FULL_DESCRIPTION = V2AgentFullDescription(
+FULL_DESCRIPTION = AgentFullDescription(
     format="markdown",
     content="""# Hello World AI Agent
 

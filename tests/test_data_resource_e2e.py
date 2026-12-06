@@ -142,7 +142,7 @@ def test_agent_registration_info_includes_contacts_resource():
     email_field = next(field for field in contacts_info["fields"] if field["name"] == "email")
     assert email_field["sensitive"] is True
 
-    v2 = info["supervaizer_v2"]
+    v2 = info["registration"]
     assert v2["versions"]["a2ui_version"] == "v0.8"
     assert "job.start" in v2["capabilities"]["surfaces"]
     assert "resource.contacts.list" in [a["id"] for a in v2["capabilities"]["actions"]]
@@ -172,8 +172,8 @@ def test_controller_contract_endpoint_advertises_required_templates(client):
         assert endpoint.value in endpoints
 
 
-def test_a2a_agent_card_includes_v2_registration(client):
-    """The public Agent Card advertises the Supervaizer v2 extension."""
+def test_a2a_agent_card_includes_registration(client):
+    """The public Agent Card advertises the Supervaizer extension."""
     from supervaizer_control import simple_agent
 
     response = client.get(
@@ -181,7 +181,7 @@ def test_a2a_agent_card_includes_v2_registration(client):
     )
 
     assert response.status_code == 200
-    v2 = response.json()["supervaizer"]["v2"]
+    v2 = response.json()["supervaizer"]["registration"]
     assert v2["agent"]["slug"] == simple_agent.slug
     assert v2["a2a"]["controller_url"] == "/a2a"
     assert v2["a2a"]["transport"]["push_notifications"] is False

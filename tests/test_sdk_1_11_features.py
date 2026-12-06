@@ -17,7 +17,7 @@ def test_registration_carries_profile_billing_and_setup_plan():
     assert info["billing_catalog"] == [
         {"sku": "hello_message", "unit": "message", "description": "One hello greeting"}
     ]
-    registration = simple_agent.supervaizer_v2_registration
+    registration = simple_agent.registration
     plan = registration.job_policy.setup.plan
     assert plan.steps[0].help_actions == ["count.suggest"]
     actions = {action.id: action for action in registration.capabilities.actions}

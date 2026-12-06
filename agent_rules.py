@@ -18,7 +18,7 @@ from supervaizer.common import log
 from supervaizer.contracts import (
     RuleCheckpointResponse,
     RuleCheckpointResume,
-    V2ActionRequest,
+    ActionRequest,
 )
 from supervaizer.rule_controls import resume_rule_checkpoint
 
@@ -49,7 +49,7 @@ def governed(data: dict[str, Any]) -> bool:
 
 def open_gate(data: dict[str, Any], job_state: dict[str, Any]) -> None:
     """Keep the Studio gate for this job and hold its hello steps until the gate allows them."""
-    gate = RuleCheckpointGate.from_job_start(account, V2ActionRequest.model_validate(data))
+    gate = RuleCheckpointGate.from_job_start(account, ActionRequest.model_validate(data))
     # The greeting card appears only once its step runs, so a stopped case delivers nothing.
     held_outputs = {}
     for case in _hello_cases(job_state):
@@ -134,7 +134,7 @@ async def resume(data: dict[str, Any]) -> dict[str, Any]:
     pending["waiter"] = None
     await _run(pending, response)
     # Studio only delivers the decision: it reads no job_state from this answer,
-    # so the agent pushes the resumed job to Studio (supervaizer.v2.job.updated).
+    # so the agent pushes the resumed job to Studio (supervaizer.job.updated).
     schedule_push(pending["job_state"])
     return pending["job_state"]
 

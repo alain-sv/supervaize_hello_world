@@ -27,7 +27,7 @@ The controller registers two agents: **Hello World AI Agent**, which shows every
 ```
 supervaize_hello_world/
 ├── supervaizer_control.py   # Agents, parameters, server, handler registration
-├── agent_v2.py              # Registration, surface handlers, action dispatcher, job state
+├── agent_contract.py        # Registration, surface handlers, action dispatcher, job state
 ├── agent_configurator.py    # Configure screen (job.configurator surface)
 ├── agent_dashboard.py       # Job and mission analytics dashboards
 ├── agent_data_resource.py   # Shared contacts resource
@@ -136,31 +136,31 @@ The simple agent's start form has an **Add human in the loop** checkbox. Each st
 
 Every case has a **Start** step and a second step. In a hello case the second step, **Deliver greeting card**, outputs a fake `greeting_card` deliverable (`agent_deliverable.py`). Studio opens it with the read-only `artifact.get` action, which returns the card as Markdown. The card text travels in the artifact title, so it still opens after a restart. In a review case the second step is the human approval.
 
-Each step costs $0.10. Studio adds the step costs up into the case cost, but it reads the job cost from the job snapshot (`information.cost.total_cost`), so the agent reports that total. Studio stops a v2 job through the agent's `job.stop` action.
+Each step costs $0.10. Studio adds the step costs up into the case cost, but it reads the job cost from the job snapshot (`information.cost.total_cost`), so the agent reports that total. Studio stops a job through the agent's `job.stop` action.
 
 A new non-job action such as `artifact.get` changes the agent's grant scopes: the workspace must accept the agent grant again on the agent page before Studio can call it.
 
 ## Rule checkpoints
 
-The simple agent declares `capabilities.rule_checkpoints` (version 1, phases `before` and `after`) in `agent_v2.py`. The SDK then also declares the `rule.checkpoint.resume` action (job scope). Studio requires both before it starts a job in a mission with rules (`studio/apps/guardrails/services/admission.py`).
+The simple agent declares `capabilities.rule_checkpoints` (version 1, phases `before` and `after`) in `agent_contract.py`. The SDK then also declares the `rule.checkpoint.resume` action (job scope). Studio requires both before it starts a job in a mission with rules (`studio/apps/guardrails/services/admission.py`).
 
 `agent_rules.py` runs the flow with the SDK's `RuleCheckpointGate`:
 
-1. `job.start` arrives with an opaque `rule_snapshot` in its input. The agent keeps the gate in memory and returns the steps as `pending`, without the greeting card. The job is `in_progress`: the status contract of Supervaizer 1.12 uses `in_progress` for a running job, case or step, not `active`. Studio knows a v2 case only once a job state has projected it, so no checkpoint is posted yet.
-2. Studio never polls a v2 job, so 2 seconds later the agent calls `Account.request_job_refresh` (Supervaizer 1.12) from a background task. It sends `supervaizer.v2.job.refresh_requested`. Studio handles it inline and calls `job.sync` on the agent; the SDK posts with an async client, so the agent's event loop does not freeze. If Studio is slower than 2 seconds, the job waits for a manual **Update**.
+1. `job.start` arrives with an opaque `rule_snapshot` in its input. The agent keeps the gate in memory and returns the steps as `pending`, without the greeting card. The job is `in_progress`: the status contract of Supervaizer 1.12 uses `in_progress` for a running job, case or step, not `active`. Studio knows a case only once a job state has projected it, so no checkpoint is posted yet.
+2. Studio never polls a job, so 2 seconds later the agent calls `Account.request_job_refresh` (Supervaizer 1.12) from a background task. It sends `supervaizer.job.refresh_requested`. Studio handles it inline and calls `job.sync` on the agent; the SDK posts with an async client, so the agent's event loop does not freeze. If Studio is slower than 2 seconds, the job waits for a manual **Update**.
 3. `job.sync` posts a `before` and an `after` checkpoint per "Deliver greeting card" step to `{api_url}/api/v1/rule-checkpoints/`, with the greeting as business context. An `allow` on `before` completes **Start** and adds the card; an `allow` on `after` completes the step. A `stop` fails the step and the job, and the case delivers no card. If a checkpoint call fails, `job.sync` answers `job.sync.failed` with Studio's answer, and the next `job.sync` asks about the same step again.
 4. A `pause` parks the step as `awaiting` with reason `rule_checkpoint` and action `rule.checkpoint.resume`. The decision is taken in the **Rule activity** panel of the job page in Studio, not through the step surface.
-5. Studio pushes the decision with `rule.checkpoint.resume`. The SDK's `resume_rule_checkpoint` matches it to the live gate, then the agent finishes the step and runs the remaining checkpoints. Studio reads no job state from the answer to a decision, so the agent calls `Account.push_job_update` (Supervaizer 1.12). It sends `supervaizer.v2.job.updated` with the job status and every case, and Studio updates the open job page.
+5. Studio pushes the decision with `rule.checkpoint.resume`. The SDK's `resume_rule_checkpoint` matches it to the live gate, then the agent finishes the step and runs the remaining checkpoints. Studio reads no job state from the answer to a decision, so the agent calls `Account.push_job_update` (Supervaizer 1.12). It sends `supervaizer.job.updated` with the job status and every case, and Studio updates the open job page.
 
 Jobs started without rules behave as before. The gate lives in process memory: after a restart (a Vercel cold start) the agent answers a decision with `rule.checkpoint.rejected`. A real agent persists the snapshot with its job. See `tests/test_rule_checkpoints.py`.
 
 ## Scheduled Starts
 
-The `simple_agent` advertises `capabilities.scheduled_start: true` in its v2 registration (`agent_v2.py`). With that flag a Studio mission manager can start the agent on a cron schedule (Studio job scheduling, PR #917).
+The `simple_agent` advertises `capabilities.scheduled_start: true` in its registration (`agent_contract.py`). With that flag a Studio mission manager can start the agent on a cron schedule (Studio job scheduling, PR #917).
 
 The agent does not run a clock or parse cron. Studio owns the schedule and calls the normal `job.start` action when a firing is due, with:
 
-- a stable `idempotency_key` per occurrence. The agent returns the original job on a retry instead of starting a second one (`_started_jobs` in `agent_v2.py`).
+- a stable `idempotency_key` per occurrence. The agent returns the original job on a retry instead of starting a second one (`_started_jobs` in `agent_contract.py`).
 - a top-level `schedule` object (`schedule_id`, `schedule_name`, `run_id`, `run_number`, `occurrence_at`, `trigger`, `cron_expression`, `timezone`, `error_policy`). The agent only names it in its result message.
 
 See `tests/test_scheduling.py` and the SDK contract in `supervaizer/docs/2026_10_SCHEDULED_START.md`.

@@ -3,11 +3,11 @@
 from typing import Any
 
 from supervaizer import (
-    V2ActionDefinition,
-    V2CostEstimate,
-    V2SetupFieldDefinition,
-    V2SetupPlan,
-    V2SetupStep,
+    ActionDefinition,
+    CostEstimate,
+    SetupFieldDefinition,
+    SetupPlan,
+    SetupStep,
 )
 
 from agent_configurator import job_config
@@ -17,22 +17,22 @@ MAX_COUNT = 100
 # Dollars per step; Studio adds step costs up into the case and job cost.
 STEP_COST = 0.1
 
-SUGGEST_COUNT_ACTION = V2ActionDefinition(
+SUGGEST_COUNT_ACTION = ActionDefinition(
     id="count.suggest",
     kind="help",
     mutating=False,
     scope="mission",
     target_field="count",
 )
-TEST_ACTION = V2ActionDefinition(
+TEST_ACTION = ActionDefinition(
     id="job.test", dry_run=True, mutating=False, scope="mission", label="Test run"
 )
 
 
-def cost_estimate(count: int | None = None, with_human: bool = False) -> V2CostEstimate:
+def cost_estimate(count: int | None = None, with_human: bool = False) -> CostEstimate:
     """A range: Studio never shows a single number. One more step when a human reviews."""
     if count is None:
-        return V2CostEstimate(
+        return CostEstimate(
             status="estimated",
             unit="USD",
             min=STEP_COST,
@@ -41,7 +41,7 @@ def cost_estimate(count: int | None = None, with_human: bool = False) -> V2CostE
         )
     low = round(count * STEP_COST, 2)
     high = round(low + (STEP_COST if with_human else 0), 2)
-    return V2CostEstimate(
+    return CostEstimate(
         status="estimated",
         unit="USD",
         min=low,
@@ -51,14 +51,14 @@ def cost_estimate(count: int | None = None, with_human: bool = False) -> V2CostE
     )
 
 
-SETUP_PLAN = V2SetupPlan(
+SETUP_PLAN = SetupPlan(
     steps=[
-        V2SetupStep(
+        SetupStep(
             id="greeting",
             title="Greeting",
             description="Choose how many hellos the job says.",
             fields=[
-                V2SetupFieldDefinition(
+                SetupFieldDefinition(
                     id="count",
                     label="How many times to say hello",
                     type="integer",
@@ -71,7 +71,7 @@ SETUP_PLAN = V2SetupPlan(
                         "message": f"Say hello 1 to {MAX_COUNT} times",
                     },
                 ),
-                V2SetupFieldDefinition(
+                SetupFieldDefinition(
                     id="add_human_in_the_loop",
                     label="Add human in the loop",
                     type="boolean",

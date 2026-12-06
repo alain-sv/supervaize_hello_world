@@ -82,17 +82,17 @@ def test_start_form_offers_the_human_in_the_loop_flag(client):
 
 def test_stop_is_declared_and_drops_the_job(client):
     """Studio's Stop button needs job.stop in the registration and an ok answer."""
-    import agent_v2
+    import agent_contract
     from supervaizer_control import simple_agent
 
-    actions = [action.id for action in agent_v2.build_simple_agent_v2_registration("1.0").capabilities.actions]
+    actions = [action.id for action in agent_contract.build_simple_agent_registration("1.0").capabilities.actions]
     assert "job.stop" in actions
     _invoke(client, simple_agent.slug, action="job.start", action_input={"count": 1}, job_id="job-stop-1")
 
     effect = _invoke(client, simple_agent.slug, action="job.stop", job_id="job-stop-1")
 
     assert effect["type"] == "job.stopped"
-    assert "job-stop-1" not in agent_v2._jobs
+    assert "job-stop-1" not in agent_contract._jobs
 
 
 def test_every_step_costs_ten_cents(client, human_loop_client):

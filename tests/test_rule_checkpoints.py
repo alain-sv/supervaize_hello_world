@@ -11,10 +11,10 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from supervaizer import rule_controls
-from supervaizer.contracts import SupervaizerV2AgentRegistrationContract
+from supervaizer.contracts import AgentRegistration
 
 import agent_rules
-from agent_v2 import build_simple_agent_v2_registration
+from agent_contract import build_simple_agent_registration
 from tests.test_hitl import _invoke
 
 SNAPSHOT = {
@@ -97,8 +97,8 @@ def _resume(client, fake, job_id, case, status="allow", **overrides):
 
 def test_registration_declares_rule_checkpoints_and_the_resume_action():
     """Studio admission requires version 1, the phases its rules use and a job-scoped resume action."""
-    registration = SupervaizerV2AgentRegistrationContract.model_validate(
-        build_simple_agent_v2_registration("1.0")
+    registration = AgentRegistration.model_validate(
+        build_simple_agent_registration("1.0")
     )
     capabilities = registration.model_dump(mode="json")["capabilities"]
     assert capabilities["rule_checkpoints"]["version"] == 1
@@ -272,7 +272,7 @@ def test_refresh_request_asks_studio_to_sync_the_job(monkeypatch):
     posts = _sent_events(monkeypatch, lambda: agent_rules.schedule_refresh("job-rules-9"))
 
     assert [(post["event_type"], post["source"], post["details"]) for post in posts] == [
-        ("supervaizer.v2.job.refresh_requested", {"job": "job-rules-9"}, {"reason": "rule_checkpoints"})
+        ("supervaizer.job.refresh_requested", {"job": "job-rules-9"}, {"reason": "rule_checkpoints"})
     ]
 
 
@@ -285,7 +285,7 @@ def test_push_sends_the_job_and_its_cases_to_studio(monkeypatch):
 
     assert [(post["event_type"], post["source"], post["details"]) for post in posts] == [
         (
-            "supervaizer.v2.job.updated",
+            "supervaizer.job.updated",
             {"job": "job-rules-10"},
             {"job": {"status": "completed"}, "cases": [case], "reason": "rule_checkpoint_resumed"},
         )
