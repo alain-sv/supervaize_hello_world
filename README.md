@@ -261,16 +261,18 @@ On every host you need the Studio vars from `.envrc_template`, plus a reachable 
 
 ### Deploy with Vercel
 
-This project is a [FastAPI app on Vercel’s Python runtime](https://vercel.com/docs/frameworks/backend/fastapi): Vercel loads the ASGI `app` from `main.py` (re-exported from `supervaizer_control.py`) as a [Vercel Function](https://vercel.com/docs/functions/runtimes/python). You do **not** run `supervaizer start` on Vercel.
+Vercel loads the FastAPI app from `main.py`. On each cold start, the app registers with Studio and loads the registered IDs for both agents before accepting requests. The controller uses its saved identity on every startup. [Vercel startup documentation](https://vercel.com/docs/frameworks/backend/fastapi#startup-and-shutdown)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falain-sv%2Fsupervaize_hello_world)
 
 1. Deploy via the button, or from a clone with the [Vercel CLI](https://vercel.com/docs/cli) (`vercel` for a preview, `vercel --prod` for production — same as their FastAPI guide).
-2. In **Project Settings → Environment Variables** ([docs](https://vercel.com/docs/environment-variables)), add the keys from `.envrc_template` for **Production** (and Preview if you use it). Mark secrets (`SUPERVAIZE_API_KEY`, `SUPERVAIZER_PRIVATE_KEY`) as Secret. Or bulk-import / use `just vercel_add_env` after exporting them locally.
-3. Set `SUPERVAIZER_PUBLIC_URL` / `SUPERVAIZER_HOST` / `SUPERVAIZER_SCHEME=https` / `SUPERVAIZER_PORT=443` to the deployment URL (e.g. `https://supervaizehelloworld.vercel.app`). Variable changes apply only to **new** deployments — redeploy after editing.
-4. Confirm: `/.well-known/health` → `operational`; `/.well-known/agents/hello-world-ai-agent_agent.json` → 200; `/api/context` → `agent_version`.
+2. In **Project Settings → Environment Variables**, add the values from `.envrc_template` for **Production**. Mark `SUPERVAIZE_API_KEY`, `SUPERVAIZER_API_KEY`, and `SUPERVAIZER_PRIVATE_KEY` as sensitive. Use `just vercel_add_env` to upload the values from your shell.
+3. Keep the existing `SUPERVAIZER_SERVER_ID`, `SUPERVAIZER_API_KEY`, and RSA `SUPERVAIZER_PRIVATE_KEY` for an already registered controller. For a new controller, generate and save these values once. Supply a separate controller identity and callback URL for preview deployments that connect to Studio.
+4. Set `SUPERVAIZER_PUBLIC_URL` to the stable HTTPS address that Studio can reach. Enable Vercel system environment variables so the runtime supplies `VERCEL=1`. Redeploy after changing the environment.
+5. For production Studio, workspace authorization uses the existing Studio API URL and workspace slug. For another Studio deployment, copy the workspace authorization settings from **Developer → Environment variables**.
+6. Check the startup logs for both Studio agent links. Confirm the controller responds at `/.well-known/health`. Start a job from Studio to verify workspace authorization.
 
-Local against the same Function wiring: `just vercel_dev` / `vercel dev` ([FastAPI local development](https://vercel.com/docs/frameworks/backend/fastapi#local-development)).
+Set `SUPERVAIZER_LOCAL_MODE=true` for `just vercel_dev` if you want to run without Studio registration. [Vercel local development](https://vercel.com/docs/frameworks/backend/fastapi#local-development)
 
 ### Deploy with Railway
 
