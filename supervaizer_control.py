@@ -31,14 +31,14 @@ from agent_dashboard import (
 from agent_data_resource import contacts_resource
 from agent_profile import FULL_DESCRIPTION, INTRODUCTION
 from agent_setup import SUGGEST_COUNT_ACTION, TEST_ACTION
-from agent_v2 import (
+from agent_contract import (
     CONTACT_ACTIONS,
-    build_human_loop_v2_registration,
-    build_simple_agent_v2_registration,
-    handle_human_loop_v2_action,
-    handle_human_loop_v2_surface,
-    handle_simple_v2_action,
-    handle_simple_v2_surface,
+    build_human_loop_registration,
+    build_simple_agent_registration,
+    handle_human_loop_action,
+    handle_human_loop_surface,
+    handle_simple_action,
+    handle_simple_surface,
 )
 
 #### SIMPLE AGENT ####
@@ -71,7 +71,7 @@ simple_agent: Agent = Agent(
     tags=["hello world", "ai agent"],
     parameters_setup=simple_agent_parameters,
     data_resources=[contacts_resource],
-    supervaizer_v2_registration=build_simple_agent_v2_registration(AGENT_VERSION),
+    registration=build_simple_agent_registration(AGENT_VERSION),
     introduction=INTRODUCTION,
     full_description=FULL_DESCRIPTION,
     billing_catalog=BILLING_CATALOG,
@@ -88,7 +88,7 @@ human_loop_agent: Agent = Agent(
     version="1.0",
     description="Runs cases with a human approval step before each case completes.",
     tags=["hello world", "human in the loop", "approval"],
-    supervaizer_v2_registration=build_human_loop_v2_registration("1.0"),
+    registration=build_human_loop_registration("1.0"),
 )
 
 
@@ -108,11 +108,11 @@ sv_server: Server = Server(
 )
 
 
-def _register_v2_handlers(server: Server) -> None:
+def _register_handlers(server: Server) -> None:
     for surface in ("job.start", "case.step.awaiting", CONFIGURATOR_SURFACE, ANALYTICS_SURFACE, JOB_ANALYTICS_SURFACE):
-        server.register_v2_surface(
+        server.register_surface(
             surface,
-            handle_simple_v2_surface,
+            handle_simple_surface,
             agent_slug=simple_agent.slug,
         )
     for action in (
@@ -132,31 +132,31 @@ def _register_v2_handlers(server: Server) -> None:
         TEST_ACTION.id,
         *CONTACT_ACTIONS,
     ):
-        server.register_v2_action(
+        server.register_action(
             action,
-            handle_simple_v2_action,
+            handle_simple_action,
             agent_slug=simple_agent.slug,
         )
 
-    server.register_v2_surface(
+    server.register_surface(
         "job.start",
-        handle_human_loop_v2_surface,
+        handle_human_loop_surface,
         agent_slug=human_loop_agent.slug,
     )
-    server.register_v2_surface(
+    server.register_surface(
         "case.step.awaiting",
-        handle_human_loop_v2_surface,
+        handle_human_loop_surface,
         agent_slug=human_loop_agent.slug,
     )
     for action in ("job.start.preview", "job.start", "job.sync", "job.stop", "step.awaiting.submit"):
-        server.register_v2_action(
+        server.register_action(
             action,
-            handle_human_loop_v2_action,
+            handle_human_loop_action,
             agent_slug=human_loop_agent.slug,
         )
 
 
-_register_v2_handlers(sv_server)
+_register_handlers(sv_server)
 # The rule checkpoint gate posts to Studio with the supervisor account.
 agent_rules.account = sv_server.supervisor_account
 agent_billing.account = sv_server.supervisor_account

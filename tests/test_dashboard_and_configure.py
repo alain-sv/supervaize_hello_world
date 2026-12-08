@@ -17,7 +17,7 @@ def _invoke(client, slug, action, action_input=None, job_id=None):
 def test_registration_declares_dataset_and_analytics_surface():
     from supervaizer_control import simple_agent
 
-    registration = simple_agent.supervaizer_v2_registration
+    registration = simple_agent.registration
     assert "mission.analytics" in registration.capabilities.surfaces
     assert "mission.agent.dataset.hello_cases" in registration.capabilities.surfaces
     query = next(a for a in registration.capabilities.actions if a.id == "dataset.hello_cases.query")
@@ -62,7 +62,7 @@ def test_job_analytics_scopes_the_dashboard_to_one_job(client):
     from supervaizer_control import simple_agent
 
     slug = simple_agent.slug
-    assert "job.analytics" in simple_agent.supervaizer_v2_registration.capabilities.surfaces
+    assert "job.analytics" in simple_agent.registration.capabilities.surfaces
     _invoke(client, slug, "job.start", {"count": 2}, job_id="job-dash-2")
     _invoke(client, slug, "job.start", {"count": 1}, job_id="job-dash-3")
 

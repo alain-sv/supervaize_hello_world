@@ -142,7 +142,7 @@ def test_agent_registration_info_includes_contacts_resource():
     email_field = next(field for field in contacts_info["fields"] if field["name"] == "email")
     assert email_field["sensitive"] is True
 
-    v2 = info["supervaizer_v2"]
+    v2 = info["registration"]
     assert v2["versions"]["a2ui_version"] == "v0.8"
     assert "job.start" in v2["capabilities"]["surfaces"]
     assert "resource.contacts.list" in [a["id"] for a in v2["capabilities"]["actions"]]
@@ -157,11 +157,11 @@ def test_controller_contract_endpoint_advertises_required_templates(client):
     assert resp.status_code == 200
     contract = resp.json()
 
-    assert contract["controller_contract_version"] == "1.0"
+    assert contract["controller_contract_version"] == "1.1"
     assert contract["api_base_path"] == "/api"
     endpoints = contract["endpoints"]
     for endpoint in [
-        ControllerEndpoint.POST_AGENT_JOB_START,
+        ControllerEndpoint.GET_JOB_STATUS,
         ControllerEndpoint.POST_AGENT_CASE_UPDATE,
         ControllerEndpoint.DATA_RESOURCE,
         ControllerEndpoint.DATA_RESOURCE_ITEM,
@@ -170,21 +170,21 @@ def test_controller_contract_endpoint_advertises_required_templates(client):
         ControllerEndpoint.CONTROLLER_CONTRACT,
     ]:
         assert endpoint.value in endpoints
+    assert "POST_AGENT_JOB_START" not in endpoints
 
 
-def test_a2a_agent_card_includes_v2_registration(client):
-    """The public Agent Card advertises the Supervaizer v2 extension."""
+def test_a2a_agent_card_includes_registration(client):
+    """The public Agent Card advertises the Supervaizer extension."""
     from supervaizer_control import simple_agent
 
-    response = client.get(
-        f"/.well-known/agents/v{simple_agent.version}/{simple_agent.slug}_agent.json"
-    )
+    response = client.get(f"/.well-known/agents/{simple_agent.slug}_agent.json")
 
     assert response.status_code == 200
-    v2 = response.json()["supervaizer"]["v2"]
-    assert v2["agent"]["slug"] == simple_agent.slug
-    assert v2["a2a"]["controller_url"] == "/a2a"
-    assert v2["a2a"]["transport"]["push_notifications"] is False
+    # 2.0: registration fields sit flat under supervaizer (no nested v2/registration).
+    card = response.json()["supervaizer"]
+    assert card["agent"]["slug"] == simple_agent.slug
+    assert card["a2a"]["controller_url"] == "/a2a"
+    assert card["a2a"]["transport"]["push_notifications"] is False
 
 
 def test_a2a_loads_job_start_surface(client):

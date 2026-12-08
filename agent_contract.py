@@ -1,4 +1,4 @@
-"""Supervaizer v2 contract and handlers for the Hello World examples."""
+"""Supervaizer contract and handlers for the Hello World examples."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import random
 from typing import Any
 
 from supervaizer.contracts import (
-    SUPERVAIZER_V2_A2UI_VERSION,
-    SupervaizerV2AgentRegistrationContract,
-    V2ActionDefinition,
-    build_v2_agent_registration,
+    SUPERVAIZER_A2UI_VERSION,
+    AgentRegistration,
+    ActionDefinition,
+    build_agent_registration,
 )
 
 import agent_billing
@@ -70,8 +70,8 @@ CONTACT_ACTIONS = [
 ]
 # A bare action id is mutating=True (fail closed); the two read-only actions say so.
 # Resource operation ids are freeform, so the SDK cannot derive that list is read-only.
-_PREVIEW_ACTION = V2ActionDefinition(id="job.start.preview", mutating=False)
-_CONTACTS_LIST_ACTION = V2ActionDefinition(
+_PREVIEW_ACTION = ActionDefinition(id="job.start.preview", mutating=False)
+_CONTACTS_LIST_ACTION = ActionDefinition(
     id="resource.contacts.list", mutating=False, scope="workspace"
 )
 AWAITING_SURFACE = "case.step.awaiting"
@@ -92,10 +92,10 @@ _started_jobs: dict[str, dict[str, Any]] = {}
 _jobs: dict[str, dict[str, Any]] = {}
 
 
-def build_simple_agent_v2_registration(
+def build_simple_agent_registration(
     agent_version: str,
-) -> SupervaizerV2AgentRegistrationContract:
-    """Return the v2 registration for the simple Hello World agent."""
+) -> AgentRegistration:
+    """Return the registration for the simple Hello World agent."""
     return _registration(
         agent_slug=SIMPLE_AGENT_SLUG,
         display_name="Hello World AI Agent",
@@ -131,10 +131,10 @@ def build_simple_agent_v2_registration(
     )
 
 
-def build_human_loop_v2_registration(
+def build_human_loop_registration(
     agent_version: str,
-) -> SupervaizerV2AgentRegistrationContract:
-    """Return the v2 registration for the human-in-the-loop Hello World agent."""
+) -> AgentRegistration:
+    """Return the registration for the human-in-the-loop Hello World agent."""
     return _registration(
         agent_slug=HUMAN_LOOP_AGENT_SLUG,
         display_name="Human-in-the-Loop Agent",
@@ -145,7 +145,7 @@ def build_human_loop_v2_registration(
     )
 
 
-def handle_simple_v2_surface(request: Any) -> dict[str, Any]:
+def handle_simple_surface(request: Any) -> dict[str, Any]:
     """Load the simple agent's A2UI job-start or configurator surface."""
     data = _request_dict(request)
     if data.get("surface") == CONFIGURATOR_SURFACE:
@@ -184,7 +184,7 @@ def handle_simple_v2_surface(request: Any) -> dict[str, Any]:
     )
 
 
-def handle_human_loop_v2_surface(request: Any) -> dict[str, Any]:
+def handle_human_loop_surface(request: Any) -> dict[str, Any]:
     """Load job-start or awaiting surfaces for the human-loop agent."""
     data = _request_dict(request)
     if data.get("surface") == AWAITING_SURFACE:
@@ -212,8 +212,8 @@ def handle_human_loop_v2_surface(request: Any) -> dict[str, Any]:
     )
 
 
-async def handle_simple_v2_action(request: Any) -> dict[str, Any]:
-    """Dispatch v2 actions for the simple Hello World agent."""
+async def handle_simple_action(request: Any) -> dict[str, Any]:
+    """Dispatch actions for the simple Hello World agent."""
     data = _request_dict(request)
     action = str(data.get("action") or "")
     if action == "job.start.preview":
@@ -304,8 +304,8 @@ async def handle_simple_v2_action(request: Any) -> dict[str, Any]:
     return _error("action.unsupported", action=action)
 
 
-def handle_human_loop_v2_action(request: Any) -> dict[str, Any]:
-    """Dispatch v2 actions for the human-in-the-loop Hello World agent."""
+def handle_human_loop_action(request: Any) -> dict[str, Any]:
+    """Dispatch actions for the human-in-the-loop Hello World agent."""
     data = _request_dict(request)
     action = str(data.get("action") or "")
     if action == "job.start.preview":
@@ -338,7 +338,7 @@ def _registration(
     agent_slug: str,
     display_name: str,
     agent_version: str,
-    actions: list[str | V2ActionDefinition],
+    actions: list[str | ActionDefinition],
     surfaces: list[str],
     resources: list[dict[str, Any]],
     datasets: list[dict[str, Any]] = (),
@@ -346,7 +346,7 @@ def _registration(
     scheduled_start: bool = False,
     rule_checkpoints: dict[str, Any] | None = None,
     setup_plan: Any = None,
-) -> SupervaizerV2AgentRegistrationContract:
+) -> AgentRegistration:
     job_policy: dict[str, Any] = {
         "sync": {
             "action": "job.sync",
@@ -355,19 +355,42 @@ def _registration(
     }
     if setup_plan is not None:
         job_policy["setup"] = {"plan": setup_plan}
-    return build_v2_agent_registration(
+    return build_agent_registration(
         agent_slug=agent_slug,
         display_name=display_name,
         a2ui_catalog_version=A2UI_CATALOG_VERSION,
-        # The builder defaults to the unversioned card route; this example
-        # serves the versioned one.
-        agent_card_url=f"/.well-known/agents/v{agent_version}/{agent_slug}_agent.json",
+        # Supervaizer 2.0 serves only the unversioned agent-card URL.
+        agent_card_url=f"/.well-known/agents/{agent_slug}_agent.json",
         surfaces=surfaces,
         actions=actions,
         resources=resources,
         datasets=datasets,
         artifact_types=artifact_types,
         case_lanes=[{"id": "work", "label": "Work", "default": True}],
+        # Studio nav/list copy + default layouts. Omit a labels key to keep
+        # Studio's default vocabulary ("Jobs" / "Cases").
+        presentation={
+            "labels": {
+                "job": {
+                    "singular": "helloworld_job",
+                    "plural": "helloworld_jobs",
+                },
+                "case": {
+                    "singular": "helloworld_case",
+                    "plural": "helloworld_cases",
+                },
+            },
+            # Job page: how the case collection is laid out.
+            "collection": {
+                "layouts": ["vertical", "horizontal"],
+                "default_layout": "vertical",
+            },
+            # Case page: how steps are laid out.
+            "case": {
+                "layouts": ["vertical", "horizontal"],
+                "default_layout": "vertical",
+            },
+        },
         # Lets Studio start this agent on a cron schedule (Studio owns the
         # clock and calls the normal job.start). Omitted on the wire when False.
         scheduled_start=scheduled_start,
@@ -639,7 +662,7 @@ def _job_snapshot(
 def _surface_result(data: dict[str, Any], document: dict[str, Any]) -> dict[str, Any]:
     return {
         "surface": str(data.get("surface") or "job.start"),
-        "a2ui_version": SUPERVAIZER_V2_A2UI_VERSION,
+        "a2ui_version": SUPERVAIZER_A2UI_VERSION,
         "a2ui_catalog_version": A2UI_CATALOG_VERSION,
         "document": document,
     }

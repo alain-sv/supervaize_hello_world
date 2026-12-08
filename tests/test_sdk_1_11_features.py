@@ -17,7 +17,11 @@ def test_registration_carries_profile_billing_and_setup_plan():
     assert info["billing_catalog"] == [
         {"sku": "hello_message", "unit": "message", "description": "One hello greeting"}
     ]
-    registration = simple_agent.supervaizer_v2_registration
+    registration = simple_agent.registration
+    assert registration.presentation.labels.job.plural == "helloworld_jobs"
+    assert registration.presentation.labels.case.plural == "helloworld_cases"
+    assert registration.presentation.collection.default_layout == "vertical"
+    assert registration.presentation.case.default_layout == "vertical"
     plan = registration.job_policy.setup.plan
     assert plan.steps[0].help_actions == ["count.suggest"]
     actions = {action.id: action for action in registration.capabilities.actions}

@@ -13,7 +13,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from fastapi.testclient import TestClient
-from supervaizer.contracts import V2WorkspaceAuthorizationSettings
+from supervaizer.contracts import WorkspaceAuthorizationSettings
 from supervaizer.workspace_authorization import WORKSPACE_AUTHORIZATION_HEADER
 
 import agent_data_resource as _dr_module
@@ -57,7 +57,7 @@ def studio_key():
     pem = key.public_key().public_bytes(
         serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
     ).decode()
-    sv_server.workspace_authorization = V2WorkspaceAuthorizationSettings(
+    sv_server.workspace_authorization = WorkspaceAuthorizationSettings(
         enabled=True, issuer=ISSUER, public_key_pem=pem, leeway_seconds=0
     )
     for agent in sv_server.agents:  # Studio assigns this id at registration
@@ -98,7 +98,7 @@ def _workspace_token(agent, key) -> str:
     """EdDSA JWT granting every action, surface and resource operation of the agent."""
     from supervaizer_control import sv_server
 
-    registration = agent.supervaizer_v2_registration
+    registration = agent.registration
     scopes = [
         "supervaizer/action.invoke",
         "supervaizer/surface.load",

@@ -80,7 +80,7 @@ def test_configurator_sections_readiness_and_primary_action(client, monkeypatch)
     assert document["schema_version"] == "2"
     assert [s["component"]["type"] for s in document["sections"]] == ["Form", "Review", "Table"]
     assert not UNSAFE_KEYS & set(_keys(document))
-    declared = {action.id for action in simple_agent.supervaizer_v2_registration.capabilities.actions}
+    declared = {action.id for action in simple_agent.registration.capabilities.actions}
     assert document["primary_action"]["binding"]["action_id"] in declared
 
     # No signature yet: the checklist blocks the primary action, and the agent enforces it.

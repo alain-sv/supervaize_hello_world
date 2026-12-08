@@ -5,9 +5,9 @@ Studio owns the clock (studio PR #917). It calls the normal ``job.start`` with a
 stable ``idempotency_key`` per occurrence and, because the agent advertises
 ``capabilities.scheduled_start``, a top-level ``schedule`` object.
 """
-from supervaizer.contracts import SupervaizerV2AgentRegistrationContract
+from supervaizer.contracts import AgentRegistration
 
-from agent_v2 import build_simple_agent_v2_registration
+from agent_contract import build_simple_agent_registration
 from tests.test_data_resource_e2e import _a2a_request, _action_payload
 
 SCHEDULE = {
@@ -25,8 +25,8 @@ SCHEDULE = {
 
 def test_registration_advertises_scheduled_start():
     """The simple agent opts in; the SDK serializes the capability on the wire."""
-    registration = SupervaizerV2AgentRegistrationContract.model_validate(
-        build_simple_agent_v2_registration("1.0")
+    registration = AgentRegistration.model_validate(
+        build_simple_agent_registration("1.0")
     )
     assert registration.capabilities.scheduled_start is True
     assert registration.model_dump(mode="json")["capabilities"]["scheduled_start"] is True
