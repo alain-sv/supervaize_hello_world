@@ -359,15 +359,38 @@ def _registration(
         agent_slug=agent_slug,
         display_name=display_name,
         a2ui_catalog_version=A2UI_CATALOG_VERSION,
-        # The builder defaults to the unversioned card route; this example
-        # serves the versioned one.
-        agent_card_url=f"/.well-known/agents/v{agent_version}/{agent_slug}_agent.json",
+        # Supervaizer 2.0 serves only the unversioned agent-card URL.
+        agent_card_url=f"/.well-known/agents/{agent_slug}_agent.json",
         surfaces=surfaces,
         actions=actions,
         resources=resources,
         datasets=datasets,
         artifact_types=artifact_types,
         case_lanes=[{"id": "work", "label": "Work", "default": True}],
+        # Studio nav/list copy + default layouts. Omit a labels key to keep
+        # Studio's default vocabulary ("Jobs" / "Cases").
+        presentation={
+            "labels": {
+                "job": {
+                    "singular": "helloworld_job",
+                    "plural": "helloworld_jobs",
+                },
+                "case": {
+                    "singular": "helloworld_case",
+                    "plural": "helloworld_cases",
+                },
+            },
+            # Job page: how the case collection is laid out.
+            "collection": {
+                "layouts": ["vertical", "horizontal"],
+                "default_layout": "vertical",
+            },
+            # Case page: how steps are laid out.
+            "case": {
+                "layouts": ["vertical", "horizontal"],
+                "default_layout": "vertical",
+            },
+        },
         # Lets Studio start this agent on a cron schedule (Studio owns the
         # clock and calls the normal job.start). Omitted on the wire when False.
         scheduled_start=scheduled_start,

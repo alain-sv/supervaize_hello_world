@@ -4,7 +4,7 @@
 - Merge rule: single-branch (merge commits used so far, `gh pr merge --merge`)
 - Release notes: none
 - Deploys to: Vercel project `supervaize_hello_world`, triggered manually by `just deploy` (tags `vX.Y` on origin/main, pushes the tag, runs `vercel --prod`); no Git integration. `just vercel_redeploy` redeploys without a tag.
-- Live check: `https://supervaizehelloworld.vercel.app/api/context` returns `agent_version` = new version; `/.well-known/health` status `operational`; `/.well-known/agents/v<version>/hello-world-ai-agent_agent.json` returns 200; home page shows "Agent version X.Y"
+- Live check: `https://supervaizehelloworld.vercel.app/api/context` returns `agent_version` = new version; `/.well-known/health` status `operational`; `/.well-known/agents/hello-world-ai-agent_agent.json` returns 200; home page shows "Agent version X.Y"
 - Back-merge: none
 ## Known failures
 | Symptom | Fix |
