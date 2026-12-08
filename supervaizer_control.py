@@ -9,8 +9,12 @@
 # and edited to configure your agent(s)
 
 import os
+import re
 
 import shortuuid
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from supervaizer import (
     Account,
     Agent,
@@ -18,6 +22,8 @@ from supervaizer import (
     ParametersSetup,
     Server,
 )
+from supervaizer.contracts import WorkspaceAuthorizationSettings
+from supervaizer.studio_login import DEFAULT_API_URL
 
 import agent_billing
 import agent_rules
@@ -92,12 +98,75 @@ human_loop_agent: Agent = Agent(
 )
 
 
-# Always provide a default value to prevent error.
-# Get from app.supervaize.com
+_TRUE_VALUES = {"1", "true", "yes", "on"}
+
+
+def _vercel_private_key() -> RSAPrivateKey | None:
+    if os.getenv("VERCEL") != "1" or (
+        os.getenv("SUPERVAIZER_LOCAL_MODE", "").strip().lower() in _TRUE_VALUES
+    ):
+        return None
+
+    # Validate before Server generates credentials. Vercel instances share one Studio identity.
+    required = (
+        "SUPERVAIZE_API_KEY",
+        "SUPERVAIZE_WORKSPACE_ID",
+        "SUPERVAIZER_PUBLIC_URL",
+        "SUPERVAIZER_SERVER_ID",
+        "SUPERVAIZER_API_KEY",
+        "SUPERVAIZER_PRIVATE_KEY",
+    )
+    missing = [name for name in required if not os.getenv(name, "").strip()]
+    if missing:
+        raise RuntimeError(f"Vercel Studio registration requires {', '.join(missing)}")
+    if len(os.environ["SUPERVAIZER_SERVER_ID"].strip()) <= 5:
+        raise RuntimeError("Set SUPERVAIZER_SERVER_ID to a stable Studio server ID")
+
+    try:
+        key = load_pem_private_key(
+            os.environ["SUPERVAIZER_PRIVATE_KEY"].encode(), password=None
+        )
+    except (ValueError, TypeError, UnsupportedAlgorithm):
+        raise RuntimeError(
+            "SUPERVAIZER_PRIVATE_KEY must be an unencrypted RSA PEM"
+        ) from None
+    if not isinstance(key, RSAPrivateKey):
+        raise RuntimeError("SUPERVAIZER_PRIVATE_KEY must be an unencrypted RSA PEM")
+    return key
+
+
+def _vercel_workspace_authorization(
+    account: Account,
+) -> WorkspaceAuthorizationSettings | None:
+    # The released SDK 2.0.0 needs explicit settings for production Studio.
+    if (
+        account.api_url.rstrip("/") != DEFAULT_API_URL
+        or os.getenv("SUPERVAIZER_WORKSPACE_AUTH_REQUIRED", "true").strip().lower()
+        not in _TRUE_VALUES
+        or any(
+            os.getenv(f"SUPERVAIZER_WORKSPACE_AUTH_{setting}")
+            for setting in ("ISSUER", "JWKS_URL", "PUBLIC_KEY")
+        )
+    ):
+        return None
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", account.workspace_id):
+        raise ValueError("SUPERVAIZE_WORKSPACE_ID must be a valid Studio workspace slug")
+    return WorkspaceAuthorizationSettings(
+        enabled=True,
+        issuer="https://studio.supervaize.com",
+        jwks_url=(
+            f"{DEFAULT_API_URL}/w/{account.workspace_id}/api/v1/workspace-agent-grants/jwks/"
+        ),
+        audience=os.getenv("SUPERVAIZER_WORKSPACE_AUTH_AUDIENCE") or None,
+        leeway_seconds=int(os.getenv("SUPERVAIZER_WORKSPACE_AUTH_LEEWAY_SECONDS", "30")),
+    )
+
+
+vercel_private_key = _vercel_private_key()
 supervaize_account: Account = Account(
     workspace_id=os.getenv("SUPERVAIZE_WORKSPACE_ID") or "dummy_workspace_id",
     api_key=os.getenv("SUPERVAIZE_API_KEY") or "dummy_api_key",
-    api_url=os.getenv("SUPERVAIZE_API_URL") or "https://app.supervaize.com",
+    api_url=(os.getenv("SUPERVAIZE_API_URL") or DEFAULT_API_URL).strip().rstrip("/"),
 )
 
 # Define the supervaizer server capabilities
@@ -105,6 +174,12 @@ sv_server: Server = Server(
     agents=[simple_agent, human_loop_agent],
     a2a_endpoints=True,  # Enable A2A endpoints
     supervisor_account=supervaize_account,  # Account from Supervaize
+    private_key=vercel_private_key,
+    workspace_authorization=(
+        _vercel_workspace_authorization(supervaize_account)
+        if vercel_private_key is not None
+        else None
+    ),
 )
 
 

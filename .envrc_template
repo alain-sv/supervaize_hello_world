@@ -6,4 +6,5 @@ export SUPERVAIZER_PORT=443
 export SUPERVAIZER_SCHEME=https
 export SUPERVAIZER_PUBLIC_URL=https://supervaizehelloworld.vercel.app
 export SUPERVAIZER_SERVER_ID=TBD
+export SUPERVAIZER_API_KEY=TBD
 export SUPERVAIZER_PRIVATE_KEY=TBD

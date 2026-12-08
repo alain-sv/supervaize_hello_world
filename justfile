@@ -93,6 +93,9 @@ vercel_add_env:
     : "${SUPERVAIZER_PORT:?}"
     : "${SUPERVAIZER_SCHEME:?}"
     : "${SUPERVAIZER_PUBLIC_URL:?}"
+    : "${SUPERVAIZER_SERVER_ID:?Set the persistent Studio server ID}"
+    : "${SUPERVAIZER_API_KEY:?Set the persistent controller API key}"
+    : "${SUPERVAIZER_PRIVATE_KEY:?Set the persistent controller RSA private key}"
     printf '%s' "$SUPERVAIZE_API_URL" | vercel env add SUPERVAIZE_API_URL production --force
     printf '%s' "$SUPERVAIZE_API_KEY" | vercel env add SUPERVAIZE_API_KEY production --sensitive --force
     printf '%s' "$SUPERVAIZE_WORKSPACE_ID" | vercel env add SUPERVAIZE_WORKSPACE_ID production --force
@@ -100,12 +103,15 @@ vercel_add_env:
     printf '%s' "$SUPERVAIZER_PORT" | vercel env add SUPERVAIZER_PORT production --force
     printf '%s' "$SUPERVAIZER_SCHEME" | vercel env add SUPERVAIZER_SCHEME production --force
     printf '%s' "$SUPERVAIZER_PUBLIC_URL" | vercel env add SUPERVAIZER_PUBLIC_URL production --force
-    if [[ -n "${SUPERVAIZER_PRIVATE_KEY:-}" ]]; then
-        printf '%s' "$SUPERVAIZER_PRIVATE_KEY" | vercel env add SUPERVAIZER_PRIVATE_KEY production --sensitive --force
-    fi
-    if [[ -n "${SUPERVAIZER_SERVER_ID:-}" ]]; then
-        printf '%s' "$SUPERVAIZER_SERVER_ID" | vercel env add SUPERVAIZER_SERVER_ID production --force
-    fi
+    printf '%s' "$SUPERVAIZER_SERVER_ID" | vercel env add SUPERVAIZER_SERVER_ID production --force
+    printf '%s' "$SUPERVAIZER_API_KEY" | vercel env add SUPERVAIZER_API_KEY production --sensitive --force
+    printf '%s' "$SUPERVAIZER_PRIVATE_KEY" | vercel env add SUPERVAIZER_PRIVATE_KEY production --sensitive --force
+    for setting in REQUIRED ISSUER JWKS_URL PUBLIC_KEY AUDIENCE LEEWAY_SECONDS; do
+        name="SUPERVAIZER_WORKSPACE_AUTH_${setting}"
+        if [[ -n "${!name:-}" ]]; then
+            printf '%s' "${!name}" | vercel env add "$name" production --force
+        fi
+    done
 
 # Tag v<version> on origin/main, push the tag, then deploy to Vercel production
 deploy:
